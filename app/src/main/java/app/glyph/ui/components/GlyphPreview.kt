@@ -15,17 +15,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import app.glyph.R
-import app.glyph.engine.GlyphPainter
 import app.glyph.engine.GlyphScene
+import app.glyph.engine.GlyphStyle
+import app.glyph.engine.SurfaceRenderer
 
 private const val FRAME_INTERVAL_NANOS = 33_000_000L
 
-/** Live, animated view of a [GlyphScene], capped at about 30 frames per second. */
+/** Live, animated view of a [GlyphScene] in the given style, capped at about 30 frames per second. */
 @Composable
-fun GlyphPreview(scene: GlyphScene, cellHeight: Dp, modifier: Modifier = Modifier) {
+fun GlyphPreview(
+    scene: GlyphScene,
+    style: GlyphStyle,
+    cellHeight: Dp,
+    cornerRadius: Dp,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
-    val painter = remember { GlyphPainter(context.resources.getFont(R.font.jetbrains_mono)) }
+    val renderer = remember { SurfaceRenderer(context.resources.getFont(R.font.jetbrains_mono)) }
     val cellHeightPx = with(LocalDensity.current) { cellHeight.toPx() }
+    val cornerPx = with(LocalDensity.current) { cornerRadius.toPx() }
     var timeSec by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(Unit) {
@@ -44,7 +52,7 @@ fun GlyphPreview(scene: GlyphScene, cellHeight: Dp, modifier: Modifier = Modifie
     Canvas(modifier) {
         val time = timeSec
         drawIntoCanvas { canvas ->
-            painter.render(canvas.nativeCanvas, scene, size.width, size.height, cellHeightPx, time)
+            renderer.draw(canvas.nativeCanvas, scene, style, size.width, size.height, cellHeightPx, cornerPx, time)
         }
     }
 }

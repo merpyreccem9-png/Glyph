@@ -3,6 +3,7 @@ package app.glyph.engine.scenes
 import app.glyph.engine.CharRamp
 import app.glyph.engine.GlyphGrid
 import app.glyph.engine.GlyphScene
+import app.glyph.engine.TAU
 import app.glyph.engine.clamp01
 import app.glyph.engine.fract
 import app.glyph.engine.hash01
@@ -34,6 +35,8 @@ class NightRoadScene(private val ramp: CharRamp = CharRamp.Classic) : GlyphScene
 
     private val px = Pixel()
 
+    override val loopSeconds: Float = LOOP
+
     override fun render(grid: GlyphGrid, aspect: Float, timeSec: Float) {
         for (row in 0 until grid.rows) {
             val y = (row + 0.5f) / grid.rows
@@ -59,7 +62,8 @@ class NightRoadScene(private val ramp: CharRamp = CharRamp.Classic) : GlyphScene
 
         val h = hash01(col * 31 + 7, row * 17 + 3)
         if (s < 0.8f && h > 0.955f) {
-            val twinkle = 0.55f + 0.45f * sin(t * (1.2f + h * 2f) + h * 60f)
+            val cycles = 1 + ((h - 0.955f) / 0.045f * 2.99f).toInt()
+            val twinkle = 0.55f + 0.45f * sin(TAU * cycles * t / LOOP + h * 60f)
             val strength = twinkle * (1f - s * 0.6f)
             if (strength > 0.45f) {
                 val glyph = if (strength > 0.8f && h > 0.985f) '*' else '.'
@@ -88,7 +92,7 @@ class NightRoadScene(private val ramp: CharRamp = CharRamp.Classic) : GlyphScene
         val lane = center - half * 0.55f
         if (abs(x - lane) < 0.012f + 0.03f * d) {
             val z = 1f / (d + 0.05f)
-            if (fract(z * 0.45f + t * 0.9f) < 0.45f) px.set(1f, 0.55f, 0.1f, '#')
+            if (fract(z * 0.45f + DASH_CYCLES * t / LOOP) < 0.45f) px.set(1f, 0.55f, 0.1f, '#')
         }
     }
 
@@ -109,11 +113,12 @@ class NightRoadScene(private val ramp: CharRamp = CharRamp.Classic) : GlyphScene
     }
 
     private fun snow(grid: GlyphGrid, t: Float) {
+        val cycle = t / LOOP
         for (i in 0 until FLAKES) {
             val size = hash01(i, 4)
-            val speed = 0.05f + 0.12f * size
-            val x = fract(hash01(i, 1) + 0.03f * sin(t * 0.7f + i))
-            val y = fract(hash01(i, 3) + t * speed)
+            val fallsPerLoop = if (size > 0.7f) 2 else 1
+            val x = fract(hash01(i, 1) + 0.03f * sin(TAU * cycle + i))
+            val y = fract(hash01(i, 3) + fallsPerLoop * cycle)
             val col = (x * grid.cols).toInt().coerceIn(0, grid.cols - 1)
             val row = (y * grid.rows).toInt().coerceIn(0, grid.rows - 1)
             grid[col, row, if (size > 0.7f) '*' else '.'] = packColor(0.92f, 0.96f, 1f)
@@ -133,6 +138,8 @@ class NightRoadScene(private val ramp: CharRamp = CharRamp.Classic) : GlyphScene
 
     private companion object {
         const val NONE = '\u0000'
+        const val LOOP = 4f
+        const val DASH_CYCLES = 4f
         const val HORIZON = 0.6f
         const val VANISH_X = 0.58f
         const val LAMP_X = 0.8f

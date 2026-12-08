@@ -25,3 +25,5 @@ internal fun hash01(n: Int): Float {
 }
 
 internal fun hash01(x: Int, y: Int): Float = hash01(x * 73856093 xor y * 19349663)
+
+internal const val TAU = 6.2831855f
