@@ -1,0 +1,49 @@
+package app.glyph.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import app.glyph.R
+import app.glyph.engine.GlyphPainter
+import app.glyph.engine.GlyphScene
+
+private const val FRAME_INTERVAL_NANOS = 33_000_000L
+
+/** Live, animated view of a [GlyphScene], capped at about 30 frames per second. */
+@Composable
+fun GlyphPreview(scene: GlyphScene, cellHeight: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val painter = remember { GlyphPainter(context.resources.getFont(R.font.jetbrains_mono)) }
+    val cellHeightPx = with(LocalDensity.current) { cellHeight.toPx() }
+    var timeSec by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(Unit) {
+        val start = withFrameNanos { it }
+        var last = start
+        while (true) {
+            withFrameNanos { now ->
+                if (now - last >= FRAME_INTERVAL_NANOS) {
+                    last = now
+                    timeSec = (now - start) / 1_000_000_000f
+                }
+            }
+        }
+    }
+
+    Canvas(modifier) {
+        val time = timeSec
+        drawIntoCanvas { canvas ->
+            painter.render(canvas.nativeCanvas, scene, size.width, size.height, cellHeightPx, time)
+        }
+    }
+}
