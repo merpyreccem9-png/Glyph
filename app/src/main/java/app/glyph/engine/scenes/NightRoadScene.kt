@@ -35,9 +35,15 @@ class NightRoadScene(private val ramp: CharRamp = CharRamp.Classic) : GlyphScene
 
     private val px = Pixel()
 
+    /** Size of one cell in normalized units. Thin details are kept at least this thick so they never vanish. */
+    private var cellWidth = 0f
+    private var cellHeight = 0f
+
     override val loopSeconds: Float = LOOP
 
     override fun render(grid: GlyphGrid, aspect: Float, timeSec: Float) {
+        cellWidth = 1f / grid.cols
+        cellHeight = 1f / grid.rows
         for (row in 0 until grid.rows) {
             val y = (row + 0.5f) / grid.rows
             for (col in 0 until grid.cols) {
@@ -71,7 +77,7 @@ class NightRoadScene(private val ramp: CharRamp = CharRamp.Classic) : GlyphScene
             }
         }
 
-        if (y > HORIZON - treeHeight(x)) px.set(0.05f, 0.07f, 0.2f, '^')
+        if (y > HORIZON - maxOf(treeHeight(x), cellHeight)) px.set(0.05f, 0.07f, 0.2f, '^')
     }
 
     private fun ground(x: Float, y: Float, t: Float) {
@@ -90,17 +96,17 @@ class NightRoadScene(private val ramp: CharRamp = CharRamp.Classic) : GlyphScene
         px.set(0.06f + 0.9f * sheen, 0.05f + 0.45f * sheen, 0.13f + 0.5f * sheen)
 
         val lane = center - half * 0.55f
-        if (abs(x - lane) < 0.012f + 0.03f * d) {
+        if (abs(x - lane) < maxOf(0.012f + 0.03f * d, cellWidth * 0.55f)) {
             val z = 1f / (d + 0.05f)
             if (fract(z * 0.45f + DASH_CYCLES * t / LOOP) < 0.45f) px.set(1f, 0.55f, 0.1f, '#')
         }
     }
 
     private fun lamp(x: Float, y: Float, aspect: Float) {
-        if (abs(x - LAMP_X) < 0.010f && y in LAMP_TOP..LAMP_BOTTOM) {
+        if (abs(x - LAMP_X) < maxOf(0.010f, cellWidth * 0.55f) && y in LAMP_TOP..LAMP_BOTTOM) {
             px.set(0.65f, 0.75f, 0.85f, '#')
         }
-        if (y in LAMP_TOP..(LAMP_TOP + 0.02f) && x in LAMP_HEAD_X..LAMP_X) {
+        if (y in LAMP_TOP..(LAMP_TOP + maxOf(0.02f, cellHeight * 1.05f)) && x in LAMP_HEAD_X..LAMP_X) {
             px.set(0.65f, 0.75f, 0.85f, '#')
         }
 
@@ -109,7 +115,7 @@ class NightRoadScene(private val ramp: CharRamp = CharRamp.Classic) : GlyphScene
         px.r += 1f * glow
         px.g += 0.8f * glow
         px.b += 0.45f * glow
-        if (dist < 0.02f) px.set(1f, 0.85f, 0.5f, '@')
+        if (dist < maxOf(0.02f, cellHeight * 0.6f, cellWidth * aspect * 0.6f)) px.set(1f, 0.85f, 0.5f, '@')
     }
 
     private fun snow(grid: GlyphGrid, t: Float) {
