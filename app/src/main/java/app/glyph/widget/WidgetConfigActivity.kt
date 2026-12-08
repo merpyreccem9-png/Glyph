@@ -8,10 +8,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.glyph.ui.theme.GlyphTheme
-import app.glyph.ui.widget.WidgetConfigScreen
+import app.glyph.ui.widget.WidgetPickerScreen
 import kotlin.concurrent.thread
 
-/** Opens when a widget is placed or reconfigured. */
+/** Opens when a widget is placed or reconfigured, so the user can choose which saved widget it shows. */
 class WidgetConfigActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,19 +25,20 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
 
-        val store = WidgetStore(this)
+        val library = WidgetLibrary(this)
         setContent {
             GlyphTheme {
-                WidgetConfigScreen(
-                    initial = store.get(widgetId),
-                    onDone = { settings -> save(store, widgetId, settings) },
+                WidgetPickerScreen(
+                    library = library,
+                    onPicked = { designId -> bind(widgetId, designId) },
+                    onCancel = { finish() },
                 )
             }
         }
     }
 
-    private fun save(store: WidgetStore, widgetId: Int, settings: WidgetSettings) {
-        store.put(widgetId, settings)
+    private fun bind(widgetId: Int, designId: String) {
+        WidgetBindings(this).bind(widgetId, designId)
         val appContext = applicationContext
         thread { WidgetUpdater.update(appContext, intArrayOf(widgetId)) }
         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))

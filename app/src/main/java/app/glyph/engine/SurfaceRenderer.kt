@@ -1,6 +1,5 @@
 package app.glyph.engine
 
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -16,10 +15,8 @@ class SurfaceRenderer(typeface: Typeface) {
     private val painter = GlyphPainter(typeface)
     private val bounds = RectF()
     private val borderBounds = RectF()
-    private var backdrop: Bitmap? = null
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val backdropPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = BACKDROP_ALPHA }
     private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
     }
@@ -39,48 +36,52 @@ class SurfaceRenderer(typeface: Typeface) {
         val frame = painter.compose(scene, width, height, cellHeight, timeSec)
 
         val layer = canvas.saveLayer(bounds, null)
-        when (style) {
-            GlyphStyle.Plain -> {
-                fillPaint.color = PLAIN_FILL
-                canvas.drawRect(bounds, fillPaint)
-            }
-            GlyphStyle.Glass -> drawGlassBackdrop(canvas, frame.grid, height)
+        fillPaint.color = when (style) {
+            GlyphStyle.Plain -> PLAIN_FILL
+            GlyphStyle.Glass -> GLASS_TINT
+            GlyphStyle.BlackGlass -> BLACK_GLASS_TINT
         }
+        canvas.drawRect(bounds, fillPaint)
         painter.draw(canvas, frame)
+        if (style != GlyphStyle.Plain) drawSheen(canvas, style, width, height)
         canvas.drawRoundRect(bounds, cornerRadius, cornerRadius, maskPaint)
         canvas.restoreToCount(layer)
 
-        if (style == GlyphStyle.Glass) drawBorder(canvas, width, height, cornerRadius)
+        if (style != GlyphStyle.Plain) drawEdge(canvas, style, width, height, cornerRadius)
     }
 
-    /** The grid's own colors, stretched with smoothing, act as a blurred copy of the picture. */
-    private fun drawGlassBackdrop(canvas: Canvas, grid: GlyphGrid, height: Float) {
-        val bitmap = backdrop?.takeIf { it.width == grid.cols && it.height == grid.rows }
-            ?: Bitmap.createBitmap(grid.cols, grid.rows, Bitmap.Config.ARGB_8888).also { backdrop = it }
-        bitmap.setPixels(grid.colors, 0, grid.cols, 0, 0, grid.cols, grid.rows)
-        canvas.drawBitmap(bitmap, null, bounds, backdropPaint)
-
-        fillPaint.shader = LinearGradient(0f, 0f, 0f, height, FROST_TOP, FROST_BOTTOM, Shader.TileMode.CLAMP)
+    /** A faint translucent layer over the picture, brighter in the top-left corner like light on a pane. */
+    private fun drawSheen(canvas: Canvas, style: GlyphStyle, width: Float, height: Float) {
+        val start = if (style == GlyphStyle.Glass) SHEEN_START else BLACK_SHEEN_START
+        val end = if (style == GlyphStyle.Glass) SHEEN_END else BLACK_SHEEN_END
+        fillPaint.shader = LinearGradient(0f, 0f, width * 0.7f, height, start, end, Shader.TileMode.CLAMP)
         canvas.drawRect(bounds, fillPaint)
         fillPaint.shader = null
     }
 
-    private fun drawBorder(canvas: Canvas, width: Float, height: Float, cornerRadius: Float) {
-        val stroke = maxOf(1f, cornerRadius * BORDER_RATIO)
+    private fun drawEdge(canvas: Canvas, style: GlyphStyle, width: Float, height: Float, cornerRadius: Float) {
+        val stroke = maxOf(1f, cornerRadius * EDGE_RATIO)
+        val top = if (style == GlyphStyle.Glass) EDGE_TOP else BLACK_EDGE_TOP
+        val bottom = if (style == GlyphStyle.Glass) EDGE_BOTTOM else BLACK_EDGE_BOTTOM
         borderPaint.strokeWidth = stroke
-        borderPaint.shader = LinearGradient(0f, 0f, 0f, height, BORDER_TOP, BORDER_BOTTOM, Shader.TileMode.CLAMP)
+        borderPaint.shader = LinearGradient(0f, 0f, 0f, height, top, bottom, Shader.TileMode.CLAMP)
         val inset = stroke / 2f
         borderBounds.set(inset, inset, width - inset, height - inset)
         canvas.drawRoundRect(borderBounds, cornerRadius - inset, cornerRadius - inset, borderPaint)
     }
 
     private companion object {
-        const val BACKDROP_ALPHA = 150
-        const val BORDER_RATIO = 0.05f
+        const val EDGE_RATIO = 0.05f
         val PLAIN_FILL = Color.argb(255, 6, 7, 11)
-        val FROST_TOP = Color.argb(52, 255, 255, 255)
-        val FROST_BOTTOM = Color.argb(15, 255, 255, 255)
-        val BORDER_TOP = Color.argb(110, 255, 255, 255)
-        val BORDER_BOTTOM = Color.argb(20, 255, 255, 255)
+        val GLASS_TINT = Color.argb(46, 214, 226, 255)
+        val BLACK_GLASS_TINT = Color.argb(150, 8, 9, 14)
+        val SHEEN_START = Color.argb(46, 255, 255, 255)
+        val SHEEN_END = Color.argb(8, 255, 255, 255)
+        val BLACK_SHEEN_START = Color.argb(30, 255, 255, 255)
+        val BLACK_SHEEN_END = Color.argb(4, 255, 255, 255)
+        val EDGE_TOP = Color.argb(150, 255, 255, 255)
+        val EDGE_BOTTOM = Color.argb(40, 255, 255, 255)
+        val BLACK_EDGE_TOP = Color.argb(90, 255, 255, 255)
+        val BLACK_EDGE_BOTTOM = Color.argb(22, 255, 255, 255)
     }
 }

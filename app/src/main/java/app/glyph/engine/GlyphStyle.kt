@@ -1,8 +1,11 @@
 package app.glyph.engine
 
 enum class GlyphStyle {
-    /** Frosted translucent panel with a blurred copy of the picture behind the symbols. */
+    /** Light translucent glass pane: the picture sits on it under a faint sheen. */
     Glass,
+
+    /** The same glass pane, tinted dark. */
+    BlackGlass,
 
     /** Solid dark background with the animated picture on top. */
     Plain,

@@ -19,9 +19,9 @@ import app.glyph.engine.GlyphScene
 import app.glyph.engine.GlyphStyle
 import app.glyph.engine.SurfaceRenderer
 
-private const val FRAME_INTERVAL_NANOS = 33_000_000L
+private const val DEFAULT_FRAME_INTERVAL_NANOS = 33_000_000L
 
-/** Live, animated view of a [GlyphScene] in the given style, capped at about 30 frames per second. */
+/** Live, animated view of a [GlyphScene] in the given style. Redraws at most once per [frameIntervalNanos]. */
 @Composable
 fun GlyphPreview(
     scene: GlyphScene,
@@ -29,6 +29,7 @@ fun GlyphPreview(
     cellHeight: Dp,
     cornerRadius: Dp,
     modifier: Modifier = Modifier,
+    frameIntervalNanos: Long = DEFAULT_FRAME_INTERVAL_NANOS,
 ) {
     val context = LocalContext.current
     val renderer = remember { SurfaceRenderer(context.resources.getFont(R.font.jetbrains_mono)) }
@@ -41,7 +42,7 @@ fun GlyphPreview(
         var last = start
         while (true) {
             withFrameNanos { now ->
-                if (now - last >= FRAME_INTERVAL_NANOS) {
+                if (now - last >= frameIntervalNanos) {
                     last = now
                     timeSec = (now - start) / 1_000_000_000f
                 }

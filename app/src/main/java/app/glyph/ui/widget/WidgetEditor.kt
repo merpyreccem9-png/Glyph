@@ -18,14 +18,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.glyph.engine.GlyphStyle
 import app.glyph.engine.scenes.NightRoadScene
+import app.glyph.ui.components.GlassOptionList
 import app.glyph.ui.components.GlassPanel
-import app.glyph.ui.components.GlassSegmented
 import app.glyph.ui.components.GlyphPreview
 import app.glyph.ui.theme.AccentMint
 import app.glyph.ui.theme.JetBrainsMono
 import app.glyph.widget.WidgetSettings
 
-private val styleOptions = listOf(GlyphStyle.Glass to "Стекло", GlyphStyle.Plain to "Обычный")
+private val styleOptions = listOf(
+    GlyphStyle.Glass to "Стекло",
+    GlyphStyle.BlackGlass to "Чёрное стекло",
+    GlyphStyle.Plain to "Обычный",
+)
 
 /** Live preview of a widget with the controls that shape it. */
 @Composable
@@ -49,7 +53,7 @@ fun WidgetEditor(
 
         GlassPanel(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                GlassSegmented(
+                GlassOptionList(
                     options = styleOptions,
                     selected = settings.style,
                     onSelect = { onChange(settings.copy(style = it)) },

@@ -14,13 +14,15 @@ object WidgetUpdater {
 
     fun update(context: Context, widgetIds: IntArray) {
         val manager = AppWidgetManager.getInstance(context)
-        val store = WidgetStore(context)
+        val library = WidgetLibrary(context)
+        val bindings = WidgetBindings(context)
         val scene = NightRoadScene()
 
         for (id in widgetIds) {
             val (widthPx, heightPx) = sizeInPixels(context, manager, id)
             val plan = WidgetFrames.plan(context, widthPx, heightPx)
-            val frames = WidgetFrames.render(context, scene, store.get(id), widthPx, heightPx, plan)
+            val settings = bindings.designOf(id)?.let(library::get)?.settings ?: WidgetSettings()
+            val frames = WidgetFrames.render(context, scene, settings, widthPx, heightPx, plan)
 
             val views = RemoteViews(context.packageName, flipperLayout(plan.intervalMs))
             frames.forEach { bitmap ->
@@ -31,6 +33,12 @@ object WidgetUpdater {
             manager.updateAppWidget(id, views)
             frames.forEach { it.recycle() }
         }
+    }
+
+    /** Refreshes every home-screen widget that shows the saved widget [designId]. */
+    fun updateDesign(context: Context, designId: String) {
+        val ids = WidgetBindings(context).widgetsUsing(designId)
+        if (ids.isNotEmpty()) update(context, ids)
     }
 
     private fun sizeInPixels(context: Context, manager: AppWidgetManager, id: Int): Pair<Int, Int> {

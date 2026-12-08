@@ -22,7 +22,7 @@ class GlyphWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        WidgetStore(context).remove(appWidgetIds)
+        WidgetBindings(context).unbind(appWidgetIds)
     }
 
     private fun refresh(context: Context, ids: IntArray) {

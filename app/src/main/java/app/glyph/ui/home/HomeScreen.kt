@@ -1,52 +1,70 @@
 package app.glyph.ui.home
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import app.glyph.ui.components.AuroraBackground
-import app.glyph.ui.theme.TextSecondary
-import app.glyph.ui.widget.WidgetEditor
+import androidx.compose.ui.platform.LocalContext
+import app.glyph.ui.widget.WidgetEditorScreen
+import app.glyph.ui.widget.WidgetListScreen
+import app.glyph.widget.SavedWidget
+import app.glyph.widget.WidgetLibrary
 import app.glyph.widget.WidgetSettings
+import app.glyph.widget.WidgetUpdater
+import kotlin.concurrent.thread
+
+private sealed interface Screen {
+    data object List : Screen
+
+    /** [widgetId] is null while a new widget is being created. */
+    data class Edit(val widgetId: String?) : Screen
+}
 
 @Composable
 fun HomeScreen() {
-    var settings by remember { mutableStateOf(WidgetSettings()) }
+    val appContext = LocalContext.current.applicationContext
+    val library = remember { WidgetLibrary(appContext) }
+    var widgets by remember { mutableStateOf(library.all()) }
+    var screen by remember { mutableStateOf<Screen>(Screen.List) }
 
-    AuroraBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-        ) {
-            Text(
-                text = "Glyph",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground,
+    fun showList() {
+        widgets = library.all()
+        screen = Screen.List
+    }
+
+    when (val current = screen) {
+        Screen.List -> WidgetListScreen(
+            title = "Glyph",
+            subtitle = "Мои виджеты",
+            widgets = widgets,
+            onOpen = { screen = Screen.Edit(it.id) },
+            onCreate = { screen = Screen.Edit(null) },
+        )
+
+        is Screen.Edit -> {
+            val existing: SavedWidget? = widgets.firstOrNull { it.id == current.widgetId }
+            WidgetEditorScreen(
+                title = if (existing == null) "Новый виджет" else "Виджет",
+                initial = existing?.settings ?: WidgetSettings(),
+                saveLabel = "Сохранить",
+                onSave = { settings ->
+                    if (existing == null) {
+                        library.add(settings)
+                    } else {
+                        library.update(existing.copy(settings = settings))
+                        thread { WidgetUpdater.updateDesign(appContext, existing.id) }
+                    }
+                    showList()
+                },
+                onDelete = existing?.let { widget ->
+                    {
+                        library.delete(widget.id)
+                        showList()
+                    }
+                },
+                onBack = ::showList,
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Анимированные символьные виджеты",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-            )
-            Spacer(Modifier.height(28.dp))
-            WidgetEditor(settings = settings, onChange = { settings = it })
         }
     }
 }

@@ -1,8 +1,12 @@
 package app.glyph.ui.widget
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -15,15 +19,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.glyph.ui.components.AuroraBackground
 import app.glyph.ui.components.GlassButton
+import app.glyph.ui.theme.AccentPink
 import app.glyph.widget.WidgetSettings
 
+/** Shapes one widget. [onDelete] is null for a widget that has not been saved yet. */
 @Composable
-fun WidgetConfigScreen(initial: WidgetSettings, onDone: (WidgetSettings) -> Unit) {
+fun WidgetEditorScreen(
+    title: String,
+    initial: WidgetSettings,
+    saveLabel: String,
+    onSave: (WidgetSettings) -> Unit,
+    onDelete: (() -> Unit)?,
+    onBack: () -> Unit,
+) {
     var settings by remember { mutableStateOf(initial) }
+    BackHandler(onBack = onBack)
 
     AuroraBackground {
         Column(
@@ -34,14 +49,29 @@ fun WidgetConfigScreen(initial: WidgetSettings, onDone: (WidgetSettings) -> Unit
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             Text(
-                text = "Виджет",
+                text = title,
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.height(24.dp))
             WidgetEditor(settings = settings, onChange = { settings = it })
             Spacer(Modifier.height(24.dp))
-            GlassButton(text = "Готово", onClick = { onDone(settings) })
+            GlassButton(text = saveLabel, onClick = { onSave(settings) })
+            if (onDelete != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onDelete)
+                        .padding(vertical = 20.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Удалить виджет",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = AccentPink,
+                    )
+                }
+            }
         }
     }
 }
